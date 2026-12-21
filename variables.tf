@@ -1,15 +1,16 @@
-variable "tailscale_acls" {
+
+variable "tailscale_acl" {
   description = "Tailscale tailnet policy to manage."
-  type = map(object({
+  type = object({
     acl                        = optional(string)
     overwrite_existing_content = optional(bool)
     reset_acl_on_destroy       = optional(bool)
-  }))
+  })
   default = {}
 }
 
-variable "tailscale_auth_keys" {
-  description = "A list of Tailscale auth keys to manage."
+variable "tailscale_tailnet_keys" {
+  description = "Tailscale tailnet keys list to manage."
   type = map(object({
     description         = optional(string)
     ephemeral           = optional(bool)
@@ -22,9 +23,9 @@ variable "tailscale_auth_keys" {
   default = {}
 }
 
-variable "tailscale_dns_configurations" {
+variable "tailscale_dns_configuration" {
   description = "Tailscale DNS configurations to manage."
-  type = map(object({
+  type = object({
     magic_dns = optional(bool)
     nameservers = optional(list(object({
       address            = optional(string)
@@ -36,13 +37,13 @@ variable "tailscale_dns_configurations" {
       address            = optional(string)
       use_with_exit_node = optional(bool)
     }))))
-  }))
+  })
   default = {}
 }
 
 variable "tailscale_tailnet_settings" {
   description = "Tailnet settings to manage."
-  type = map(object({
+  type = object({
     acls_external_link                          = optional(string)
     acls_externally_managed_on                  = optional(bool)
     devices_approval_on                         = optional(bool)
@@ -52,6 +53,6 @@ variable "tailscale_tailnet_settings" {
     posture_identity_collection_on              = optional(bool)
     users_approval_on                           = optional(bool)
     users_role_allowed_to_join_external_tailnet = optional(string)
-  }))
+  })
   default = {}
 }

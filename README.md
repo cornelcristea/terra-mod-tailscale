@@ -10,31 +10,29 @@ configuration.
 module "tailscale" {
   source = "git::https://github.com/cornelcristea/terra-mod-tailscale.git?ref=main"
 
-  tailscale_acls = {
-    default = {
-      acl = jsonencode({
-        tagOwners = {
-          "tag:terraform" = ["autogroup:admin"]
+  tailscale_acl = {
+    acl = jsonencode({
+      tagOwners = {
+        "tag:terraform" = ["autogroup:admin"]
+      }
+      autoApprovers = {
+        routes = {
+          "192.168.1.0/24" = ["tag:terraform"]
         }
-        autoApprovers = {
-          routes = {
-            "192.168.1.0/24" = ["tag:terraform"]
-          }
+      }
+      grants = [
+        {
+          src = ["*"]
+          dst = ["*"]
+          ip  = ["*"]
         }
-        grants = [
-          {
-            src = ["*"]
-            dst = ["*"]
-            ip  = ["*"]
-          }
-        ]
-      })
-      overwrite_existing_content = true
-      reset_acl_on_destroy       = true
-    }
+      ]
+    })
+    overwrite_existing_content = true
+    reset_acl_on_destroy       = true
   }
 
-  tailscale_auth_keys = {
+  tailscale_tailnet_keys = {
     automation = {
       description   = "Managed by Terraform"
       reusable      = true
@@ -43,44 +41,45 @@ module "tailscale" {
     }
   }
 
-  tailscale_dns_configurations = {
-    home = {
-      magic_dns    = true
-      search_paths = ["example.internal"]
-      nameservers = [
-        {
-          address = "192.168.1.1"
-        }
-      ]
-    }
+  tailscale_dns_configuration = {
+    magic_dns    = true
+    search_paths = ["example.internal"]
+    nameservers = [
+      {
+        address = "192.168.1.1"
+      }
+    ]
   }
 
-  tailscale_tailnet_settings = {
-    default = {
-      devices_approval_on = true
-      https_enabled       = true
-    }
+  tailnet_settings = {
+    devices_approval_on = true
+    https_enabled       = true
   }
 }
 ```
 
-Each value in `tailscale_acls` contains an `acl` string with a complete
-Tailscale policy document. Use `jsonencode(...)` for an HCL object or pass
-HuJSON text directly as a string. The policy can include supported sections
-such as `acls`, `grants`, `tagOwners`, and `autoApprovers`.
+`tailscale_acl.acl` is a complete Tailscale policy document. Use
+`jsonencode(...)` for an HCL object or pass HuJSON text directly as a string.
+The policy can include supported sections such as `acls`, `grants`,
+`tagOwners`, and `autoApprovers`.
 
-All module inputs are maps keyed by a local identifier and default to empty
-maps. Provide each ACL and tailnet settings configuration as an object in its
-map.
+Each module instance manages one ACL policy, one DNS configuration, optional
+tailnet settings, and any number of auth keys. Omit the ACL, DNS, or settings
+values to leave that resource type unmanaged. Omitted DNS nameserver and
+split-DNS collections are treated as empty.
+
+Each module instance manages one provider-selected tailnet. To manage multiple
+tailnets, configure aliased Tailscale providers and instantiate this module
+once per tailnet.
 
 ## Inputs
 
 | Name | Type | Description |
 | --- | --- | --- |
-| `tailscale_acls` | Map of objects | Tailnet policy strings and ACL resource options. |
-| `tailscale_auth_keys` | Map of objects | Auth key configuration, keyed by a local identifier. |
-| `tailscale_dns_configurations` | Map of objects | DNS settings keyed by a local identifier; supports nameservers and split DNS. |
-| `tailscale_tailnet_settings` | Map of objects | Tailnet-wide settings keyed by a local identifier. |
+| `tailscale_acl` | Object | One tailnet ACL policy and resource options. |
+| `tailscale_tailnet_keys` | Map of objects | Auth key configuration keyed by local identifier. |
+| `tailscale_dns_configuration` | Object | One tailnet DNS configuration, including nameservers and split DNS. |
+| `tailnet_settings` | Object | Tailnet-wide settings. |
 
 Auth key details are also written by the module's local provisioner to
 `tailscale_auth_keys.txt` in the working directory. Protect that file as a
